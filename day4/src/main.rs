@@ -41,8 +41,8 @@ fn min_pattern_len(data: &String) -> usize {
 }
 
 fn part2(data: &Vec<String>) -> usize {
-    let mut counter: usize = 0;
-    counter
+    let single_line: String = data.join("");
+    min_pattern_len(&single_line)
 }
 
 #[test]
@@ -52,5 +52,5 @@ fn test_part1() {
 
 #[test]
 fn test_part2() {
-    assert_eq!(part2(&read_input("resources/test2.txt")), 0);
+    assert_eq!(part2(&read_input("resources/test2.txt")), 16);
 }
