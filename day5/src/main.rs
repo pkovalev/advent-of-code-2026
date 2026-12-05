@@ -53,7 +53,7 @@ fn part1(data: &Vec<String>) -> usize {
 fn part2(data: &Vec<String>) -> usize {
     let commands: Vec<Command> = data.iter().map(|s| Command::new(s)).collect();
     let mut results: HashSet<String> = HashSet::new();
-    recurrent_calc(&commands, &mut results, &"0".to_string());
+    recursive_calc(&commands, &mut results, &"0".to_string());
     results
         .iter()
         .map(|x| x.parse::<usize>().unwrap())
@@ -61,7 +61,7 @@ fn part2(data: &Vec<String>) -> usize {
         .unwrap()
 }
 
-fn recurrent_calc(commands: &Vec<Command>, found_numbers: &mut HashSet<String>, number: &String) {
+fn recursive_calc(commands: &Vec<Command>, found_numbers: &mut HashSet<String>, number: &String) {
     for i in commands.iter() {
         let new_number = i.apply(number);
         if new_number.len() > 4 {
@@ -71,7 +71,7 @@ fn recurrent_calc(commands: &Vec<Command>, found_numbers: &mut HashSet<String>, 
             continue;
         }
         found_numbers.insert(new_number.clone());
-        recurrent_calc(commands, found_numbers, &new_number);
+        recursive_calc(commands, found_numbers, &new_number);
     }
 }
 
