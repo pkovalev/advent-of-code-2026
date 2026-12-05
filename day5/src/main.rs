@@ -50,8 +50,29 @@ fn part1(data: &Vec<String>) -> usize {
         .unwrap()
 }
 
-fn part2(_data: &Vec<String>) -> usize {
-    0
+fn part2(data: &Vec<String>) -> usize {
+    let commands: Vec<Command> = data.iter().map(|s| Command::new(s)).collect();
+    let mut results: HashSet<String> = HashSet::new();
+    recurrent_calc(&commands, &mut results, &"0".to_string());
+    results
+        .iter()
+        .map(|x| x.parse::<usize>().unwrap())
+        .reduce(|a, b| a + b)
+        .unwrap()
+}
+
+fn recurrent_calc(commands: &Vec<Command>, found_numbers: &mut HashSet<String>, number: &String) {
+    for i in commands.iter() {
+        let new_number = i.apply(number);
+        if new_number.len() > 4 {
+            continue;
+        }
+        if found_numbers.contains(&new_number) {
+            continue;
+        }
+        found_numbers.insert(new_number.clone());
+        recurrent_calc(commands, found_numbers, &new_number);
+    }
 }
 
 #[test]
@@ -61,5 +82,5 @@ fn test_part1() {
 
 #[test]
 fn test_part2() {
-    assert_eq!(part2(&read_input("resources/test2.txt")), 0);
+    assert_eq!(part2(&read_input("resources/test2.txt")), 35332647);
 }
