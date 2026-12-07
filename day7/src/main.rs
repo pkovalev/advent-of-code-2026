@@ -48,13 +48,13 @@ fn get_known(data: &Vec<String>) -> HashMap<String, Point> {
     map
 }
 
-fn get_double_blocked(data: &Vec<String>) -> HashMap<String, DoubleBlocked> {
-    let mut map: HashMap<String, DoubleBlocked> = HashMap::new();
+fn get_double_blocked(data: &Vec<String>) -> Vec<(String, DoubleBlocked)> {
+    let mut map: Vec<(String, DoubleBlocked)> = Vec::new();
     let regex = Regex::new(r"(.*) is between (.*) and (.*)").unwrap();
     for line in data {
         match regex.captures(line) {
             Some(caps) => {
-                map.insert(caps[1].to_string(), DoubleBlocked { a: caps[2].to_string(), b: caps[3].to_string() } );
+                map.push((caps[1].to_string(), DoubleBlocked { a: caps[2].to_string(), b: caps[3].to_string() } ));
             },
             None => ()
         }
@@ -62,28 +62,58 @@ fn get_double_blocked(data: &Vec<String>) -> HashMap<String, DoubleBlocked> {
     map
 }
 
-fn get_blocked(data: &Vec<String>) -> HashMap<String, Blocked> {
-    let mut map: HashMap<String, Blocked> = HashMap::new();
+fn get_blocked(data: &Vec<String>) -> Vec<(String, Blocked)> {
+    let mut map: Vec<(String, Blocked)> = Vec::new();
     let regex = Regex::new(r"(.*) is (.*),(.*) from (.*)").unwrap();
     for line in data {
         match regex.captures(line) {
             Some(caps) => {
-                map.insert(caps[1].to_string(), Blocked { dx: caps[2].parse().unwrap(), dy: caps[3].parse().unwrap(), by: caps[4].to_string() } );
+                map.push((caps[1].to_string(), Blocked { dx: caps[2].parse().unwrap(), dy: caps[3].parse().unwrap(), by: caps[4].to_string() } ));
             },
             None => ()
         }
     }
     map
+}
+
+fn find_duplicates(data: &Vec<(String, DoubleBlocked)>) -> Vec<(String, String)>{
+    let mut ret: Vec<(String, String)> = Vec::new();
+    for first in data.iter() {
+        for second in data.iter() {
+            if second.0 == first.0 {
+                if first.1.a == second.1.a && first.1.b != second.1.b {
+                    ret.push((first.1.b.to_string(), second.1.b.to_string()));
+                } else if first.1.a == second.1.b && first.1.b != second.1.a {
+                    ret.push((first.1.b.to_string(), second.1.a.to_string()));
+                } else if first.1.b == second.1.a && first.1.a != second.1.b {
+                    ret.push((first.1.a.to_string(), second.1.b.to_string()));
+                } else if first.1.b == second.1.b && first.1.a != second.1.a {
+                    ret.push((first.1.a.to_string(), second.1.a.to_string()));
+                }
+            }
+        }
+    }
+    ret
 }
 
 fn calc_all_known(data: &Vec<String>) -> HashMap<String, Point> {
     let mut known = get_known(data);
     let mut blocked = get_blocked(data);
     let mut double_blocked = get_double_blocked(data);
-    let mut left_to_process = 0;
 
+    //deduplicate blocked
+    let duplicates = find_duplicates(&double_blocked);
+    for b in blocked.iter_mut() {
+        for dup in duplicates.iter() {
+            if b.1.by == dup.0 {
+                b.1.by = dup.1.clone();
+            }
+        }
+    }
+
+    let mut left_to_process = 0;
     while blocked.len() + double_blocked.len() > 0 {
-        left_to_process = blocked.len() + double_blocked.len();
+        left_to_process = known.len();
         let mut to_remove: Vec<String>  = Vec::new();
         for (b_id, b_data) in blocked.iter() {
             match known.get(&b_data.by) {
@@ -94,7 +124,7 @@ fn calc_all_known(data: &Vec<String>) -> HashMap<String, Point> {
                 None => {}
             };
         }
-        to_remove.iter().for_each(|x| {blocked.remove(x);});
+        //to_remove.iter().for_each(|x| {blocked.remove(x);});
         to_remove.clear();
 
         for (d_id, d_data) in double_blocked.iter() {
@@ -105,12 +135,13 @@ fn calc_all_known(data: &Vec<String>) -> HashMap<String, Point> {
                 to_remove.push(d_id.clone());
             }
         }
-        to_remove.iter().for_each(|x| {double_blocked.remove(x);});
+        //to_remove.iter().for_each(|x| {double_blocked.remove(x);});
 
-        if left_to_process == blocked.len() + double_blocked.len() {
+        if left_to_process == known.len() {
             break;
         }
     };
+
     known
 }
 
@@ -122,7 +153,9 @@ fn part1(data: &Vec<String>) -> String {
 }
 
 fn part2(data: &Vec<String>) -> String {
-    "0,0".to_string()
+    let known = calc_all_known(data);
+    let shovel = known.get("X").unwrap();
+    format!("{},{}", shovel.x, shovel.y)
 }
 
 #[test]
